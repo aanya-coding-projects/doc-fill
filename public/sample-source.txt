@@ -1,0 +1,8 @@
+Employee Intake Form - Submitted 3/10/2024
+Full name: Jane Elizabeth Smith
+Dept: Product & Engineering
+Hire date: March 15 2024
+Comp: $95,000/yr
+Manager: Bob Johnson
+Location: New York, NY
+Email: jsmith@company.com

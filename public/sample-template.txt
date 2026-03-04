@@ -1,0 +1,9 @@
+EMPLOYEE ONBOARDING RECORD
+==========================
+Employee Name:    {{employee_name}}
+Department:       {{department}}
+Start Date:       {{start_date}}
+Annual Salary:    {{annual_salary}}
+Reporting To:     {{manager}}
+Office Location:  {{office_location}}
+Work Email:       {{email}}
