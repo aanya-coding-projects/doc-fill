@@ -4,6 +4,7 @@ import { useState } from "react";
 import FileUploader from "@/components/FileUploader";
 import FieldMappingPreview from "@/components/FieldMappingPreview";
 import ResultViewer from "@/components/ResultViewer";
+import TemplateGenerator from "@/components/TemplateGenerator";
 import type { MappingEntry } from "@/app/api/fill/route";
 
 type Step = "upload" | "processing" | "preview" | "result";
@@ -23,16 +24,20 @@ export default function Home() {
   const [step, setStep] = useState<Step>("upload");
   const [sourceFile, setSourceFile] = useState<File | null>(null);
   const [templateFile, setTemplateFile] = useState<File | null>(null);
+  const [templateMode, setTemplateMode] = useState<"upload" | "generate">("upload");
+  const [generatedTemplateText, setGeneratedTemplateText] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [processingStatus, setProcessingStatus] = useState("");
 
   const [extractResult, setExtractResult] = useState<ExtractResult | null>(null);
   const [fillResult, setFillResult] = useState<FillResult | null>(null);
 
-  const canProcess = sourceFile && templateFile;
+  const hasTemplate =
+    templateMode === "upload" ? !!templateFile : !!generatedTemplateText;
+  const canProcess = !!sourceFile && hasTemplate;
 
   const handleProcess = async () => {
-    if (!sourceFile || !templateFile) return;
+    if (!sourceFile || !hasTemplate) return;
     setError(null);
     setStep("processing");
 
@@ -53,9 +58,12 @@ export default function Home() {
       }
       setExtractResult(extractData);
 
-      // Step 2: Read template text
+      // Step 2: Get template text (from file upload or AI generation)
       setProcessingStatus("Analyzing your template...");
-      const templateText = await templateFile.text();
+      const templateText =
+        templateMode === "generate"
+          ? generatedTemplateText
+          : await templateFile!.text();
 
       // Step 3: Fill the template
       setProcessingStatus("Filling your template with Claude...");
@@ -85,14 +93,18 @@ export default function Home() {
     setStep("upload");
     setSourceFile(null);
     setTemplateFile(null);
+    setGeneratedTemplateText("");
     setExtractResult(null);
     setFillResult(null);
     setError(null);
   };
 
-  const outputFilename = templateFile
-    ? `filled_${templateFile.name}`
-    : "filled_result.txt";
+  const outputFilename =
+    templateMode === "generate"
+      ? "filled_generated-template.txt"
+      : templateFile
+        ? `filled_${templateFile.name}`
+        : "filled_result.txt";
 
   return (
     <main className="min-h-screen bg-gradient-to-br from-slate-50 to-blue-50">
@@ -184,26 +196,59 @@ export default function Home() {
                     <h2 className="font-semibold text-gray-900">Target template</h2>
                   </div>
                   <p className="ml-8 text-sm text-gray-500">
-                    CSV or TXT with <code className="rounded bg-gray-100 px-1 text-xs">{"{{placeholder}}"}</code> fields to be filled.
+                    Upload a file with <code className="rounded bg-gray-100 px-1 text-xs">{"{{placeholder}}"}</code> fields, or let Claude generate one.
                   </p>
                 </div>
-                <FileUploader
-                  label="Upload template"
-                  description="CSV or TXT with {{placeholder}} fields"
-                  accept=".csv,.txt,.text"
-                  onFile={setTemplateFile}
-                  currentFile={templateFile}
-                />
-                <p className="mt-3 text-center text-xs text-gray-400">
-                  Try{" "}
-                  <a
-                    href="/sample-template.txt"
-                    download
-                    className="text-blue-500 underline hover:text-blue-700"
+
+                {/* Mode tabs */}
+                <div className="mb-4 flex rounded-lg border border-gray-200 bg-gray-100 p-1">
+                  <button
+                    onClick={() => setTemplateMode("upload")}
+                    className={`flex-1 rounded-md py-1.5 text-sm font-medium transition-all ${
+                      templateMode === "upload"
+                        ? "bg-white text-gray-900 shadow-sm"
+                        : "text-gray-500 hover:text-gray-700"
+                    }`}
                   >
-                    sample-template.txt
-                  </a>
-                </p>
+                    Upload file
+                  </button>
+                  <button
+                    onClick={() => setTemplateMode("generate")}
+                    className={`flex-1 rounded-md py-1.5 text-sm font-medium transition-all ${
+                      templateMode === "generate"
+                        ? "bg-white text-gray-900 shadow-sm"
+                        : "text-gray-500 hover:text-gray-700"
+                    }`}
+                  >
+                    ✨ Generate with AI
+                  </button>
+                </div>
+
+                {templateMode === "upload" ? (
+                  <>
+                    <FileUploader
+                      label="Upload template"
+                      description="CSV or TXT with {{placeholder}} fields"
+                      accept=".csv,.txt,.text"
+                      onFile={setTemplateFile}
+                      currentFile={templateFile}
+                    />
+                    <p className="mt-3 text-center text-xs text-gray-400">
+                      Try{" "}
+                      <a
+                        href="/sample-template.txt"
+                        download
+                        className="text-blue-500 underline hover:text-blue-700"
+                      >
+                        sample-template.txt
+                      </a>
+                    </p>
+                  </>
+                ) : (
+                  <TemplateGenerator
+                    onGenerated={(text) => setGeneratedTemplateText(text)}
+                  />
+                )}
               </div>
             </div>
 

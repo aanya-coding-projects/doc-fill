@@ -41,6 +41,21 @@ ${template}
 ---
 `.trim();
 
+export const templateGenerationPrompt = (userPrompt: string) => `
+You are a document template designer. The user will describe the fields they want to track,
+and you will produce a clean, well-formatted .txt template file using {{placeholder}} syntax.
+
+Rules:
+- Use {{snake_case_field_name}} for every field placeholder
+- Make the template visually readable with aligned labels (pad with spaces)
+- Include a short title and a separator line (===) at the top
+- Only include the fields the user asks for — do not add extras
+- Return ONLY the template text. No explanation, no markdown fences.
+
+User request:
+"${userPrompt}"
+`.trim();
+
 export const mappingSummaryPrompt = (
   fields: Record<string, string>,
   templateText: string
